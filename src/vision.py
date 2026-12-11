@@ -209,3 +209,60 @@ def one_shot_estimate(frame, color, K, dist_coeffs, T_flange, T_ee_cam):
             'confidence': det['confidence'], 'center_px': det['center_px'],
             'bbox_px': det['bbox_px'], 'rect': det['rect'],
             'mask': det['mask']}
+
+
+def self_check():
+    """Check the depth line in detect_color_block with no camera."""
+    from reporting import banner, field, progress
+
+    banner('DEPTH SELF-CHECK (Task 3: detect_color_block)')
+    # The test colour is the middle of the shipped red band, so pairs who
+    # edited COLOR_THRESHOLDS for their own cubes still pass.
+    band = COLOR_THRESHOLDS['2'][0]
+    colour = np.array([(band['b_lo'] + band['b_hi']) // 2,
+                       (band['g_lo'] + band['g_hi']) // 2,
+                       (band['r_lo'] + band['r_hi']) // 2], np.uint8)
+    K = np.array([[1000.0, 0.0, 960.0],
+                  [0.0, 1000.0, 540.0],
+                  [0.0, 0.0, 1.0]])
+    dist = np.zeros(5)
+    try:
+        dets = []
+        for side_px in (100, 50):
+            frame = np.zeros((1080, 1920, 3), np.uint8)
+            cv2.rectangle(frame, (460, 490), (460 + side_px, 490 + side_px),
+                          tuple(int(c) for c in colour), -1)
+            dets.append(detect_color_block(frame, '2', K, dist))
+        d_far, d_near = dets
+        s_far = 0.5 * (d_far['rect'][1][0] + d_far['rect'][1][1])
+        s_near = 0.5 * (d_near['rect'][1][0] + d_near['rect'][1][1])
+        depth_want = K[0, 0] * (BLOCK_SIDE_MM / 1000.0) / s_far
+        ok_abs = (np.isfinite(d_far['depth_m']) and d_far['depth_m'] > 0.0
+                  and np.isclose(d_far['depth_m'], depth_want, rtol=0.02))
+        field('depth, 100 px block',
+              '%.4f m (want %.4f m from BLOCK_SIDE_MM = %.1f)'
+              % (d_far['depth_m'], depth_want, BLOCK_SIDE_MM))
+        prod_far = d_far['depth_m'] * s_far
+        prod_near = d_near['depth_m'] * s_near
+        ok_inv = np.isclose(prod_far, prod_near, rtol=1e-6)
+        field('depth x s_px, 100 px vs 50 px',
+              'equal (%.3f, %.3f)' % (prod_far, prod_near) if ok_inv else
+              'FAIL: %.3f vs %.3f - the formula is inverted or misuses s_px'
+              % (prod_far, prod_near))
+        ok_centre = np.allclose(d_far['center_px'], [510.0, 540.0], atol=3.0)
+        field('block centre', 'OK' if ok_centre else
+              'FAIL: want [510, 540] px')
+    except NotImplementedError:
+        progress('! detect_color_block is not filled in yet - nothing to check.')
+        return False
+    print()
+    ok = ok_abs and ok_inv and ok_centre
+    progress('All checks OK' if ok else
+             'CHECK FAILED: fix the depth line in detect_color_block, '
+             'then run this check again.')
+    return ok
+
+
+if __name__ == '__main__':
+    import sys
+    sys.exit(0 if self_check() else 1)

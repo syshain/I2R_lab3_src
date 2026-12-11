@@ -37,9 +37,9 @@ def flange_for_tip(p_tip_base, R_flange, tool_d_m):
 def tip_position(T_flange, tool_d_m):
     """Current cup-tip position in the base frame (m), from the flange pose."""
     raise NotImplementedError(
-        "Task 1, step 6.1(h): return where the cup tip is, given the flange "
-        "pose and d. You have just measured d; this is where it is used. "
-        "One line. flange_for_tip() above does the reverse and is given.")
+        "Task 1: return where the cup tip is in tip_position, given the "
+        "flange pose and d. You have just measured d; this is where it is "
+        "used. One line. flange_for_tip() above does the reverse and is given.")
 
 def _fine_plan(poses, q_rad, zeta, label, step_mm):
     """Subdivide planned poses into ~step_mm steps and pre-solve their IK.
@@ -410,4 +410,52 @@ def streamed_path(arm, cap, K, dist_coeffs, zeta, T_ee_cam, tool_d_m, q_rad,
     robot.set_control_mode(arm, robot.POSITION_MODE)
     return q_rad, aborted, gripping
 
+
+def self_check():
+    """Check tip_position with no robot: flange_for_tip is its exact reverse."""
+    from scipy.spatial.transform import Rotation
+    from reporting import banner, field
+
+    banner('TIP POSITION SELF-CHECK (Task 1: tip_position)')
+    d = 0.075
+    try:
+        # Identity flange: the tip sits d along the flange +z.
+        T = np.eye(4)
+        p = np.asarray(tip_position(T, d), dtype=float)
+        ok1 = p.shape == (3,) and np.allclose(p, [0.0, 0.0, 0.075], atol=1e-12)
+        field('identity flange', 'OK' if ok1 else
+              'FAIL: want [0, 0, 0.075] (d along the flange +z)')
+
+        # Flange pitched +90 deg about y: the tip swings onto +x.
+        T = np.eye(4)
+        T[:3, :3] = Rotation.from_euler('y', np.pi / 2).as_matrix()
+        p = np.asarray(tip_position(T, d), dtype=float)
+        ok2 = p.shape == (3,) and np.allclose(p, [0.075, 0.0, 0.0], atol=1e-12)
+        field('90 deg pitch', 'OK' if ok2 else
+              'FAIL: want [0.075, 0, 0] (the tip is in FRONT of the flange)')
+
+        # Round trip through the given flange_for_tip.
+        ok3 = True
+        for rpy in ([0.0, 0.0, 0.0], [0.1, -0.2, 0.3], [np.pi, 0.0, np.pi / 2]):
+            T = np.eye(4)
+            T[:3, :3] = Rotation.from_euler('xyz', rpy).as_matrix()
+            T[:3, 3] = [0.4, -0.1, 0.3]
+            T_back = flange_for_tip(np.asarray(tip_position(T, d), dtype=float),
+                                    T[:3, :3], d)
+            ok3 = ok3 and np.allclose(T_back, T, atol=1e-12)
+        field('round trip', 'OK' if ok3 else
+              'FAIL: flange_for_tip(tip_position(T)) must give T back')
+    except NotImplementedError:
+        progress('! tip_position is not filled in yet - nothing to check.')
+        return False
+    print()
+    ok = ok1 and ok2 and ok3
+    progress('All checks OK' if ok else
+             'CHECK FAILED: fix tip_position, then run this check again.')
+    return ok
+
+
+if __name__ == '__main__':
+    import sys
+    sys.exit(0 if self_check() else 1)
 

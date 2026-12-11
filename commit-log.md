@@ -51,3 +51,8 @@ Working lab 3 code
 ## 20 Nov 2026
 - one_shot_gate: the joint-box warning now says to press Initial Position in UFactory Studio and try again, as the handout does (it was Manual Mode)
 - handeye_gripper: the remaining A names renamed to W (corners_W, p_face_W, n_W, p_top_W, p_contact_W, p_W), plus the "Frame W" comment in aruco_artifact_detector.py
+
+
+# v4.4 - self-checks for the student functions
+## 11 Dec 2026
+- handeye_gripper, key_control, vision: each student function now has a self-check that runs with no robot

@@ -498,5 +498,72 @@ def main():
         arm.disconnect()
 
 
+def self_check():
+    """Check artifact_pose_in_base with no robot, camera or data files."""
+    from ik_lite6 import get_nominal_zeta
+    from scipy.spatial.transform import Rotation
+
+    def rigid(T):
+        return (T.shape == (4, 4)
+                and np.allclose(T[3], [0.0, 0.0, 0.0, 1.0], atol=1e-9)
+                and np.allclose(T[:3, :3] @ T[:3, :3].T, np.eye(3), atol=1e-9)
+                and np.isclose(np.linalg.det(T[:3, :3]), 1.0, atol=1e-9))
+
+    banner('ARTIFACT POSE SELF-CHECK (Task 1: artifact_pose_in_base)')
+    try:
+        zeta = get_nominal_zeta()
+        q_rad = np.zeros(6)
+        T_0_6 = flange_pose_base(q_rad, zeta)
+
+        # Case 1: identity T_6_C and T_C_W -> the FK pose itself.
+        T = artifact_pose_in_base(q_rad, zeta, np.eye(4), np.eye(4))
+        ok1 = rigid(T) and np.allclose(T, T_0_6, atol=1e-9)
+        field('identity chain', 'OK' if ok1 else
+              'FAIL: with both transforms identity the answer must be the FK pose')
+
+        # Case 2: round trip. T_0_W is built by hand and T_C_W is whatever
+        # camera pose would produce it through the given T_6_C; the answer
+        # must be T_0_W again. A real rotation in T_6_C means a wrong chain
+        # order cannot pass.
+        T_0_W = np.eye(4)
+        T_0_W[:3, :3] = Rotation.from_euler('xyz', [0.0, np.pi, np.pi / 4]).as_matrix()
+        T_0_W[:3, 3] = [0.35, -0.12, 0.08]
+        T_6_C = np.eye(4)
+        T_6_C[:3, :3] = Rotation.from_euler('x', np.pi / 2).as_matrix()
+        T_6_C[:3, 3] = [0.02, -0.03, 0.075]
+        T_C_W = np.linalg.inv(T_0_6 @ T_6_C) @ T_0_W
+        T = artifact_pose_in_base(q_rad, zeta, T_6_C, T_C_W)
+        ok2 = rigid(T) and np.allclose(T, T_0_W, atol=1e-8)
+        field('round trip', 'OK' if ok2 else
+              'FAIL: chain order is wrong (want T_0_6 @ T_6_C @ T_C_W)')
+
+        # Case 3: pure translations, expected pose written out as numbers
+        # (FK at q = 0 with the nominal zeta; t_6_C = [0.10, 0, 0],
+        # t_C_W = [0, 0.05, 0]).
+        T_6_C = np.eye(4)
+        T_6_C[:3, 3] = [0.10, 0.0, 0.0]
+        T_C_W = np.eye(4)
+        T_C_W[:3, 3] = [0.0, 0.05, 0.0]
+        T = artifact_pose_in_base(q_rad, zeta, T_6_C, T_C_W)
+        T_want = np.array([[1.0, 0.0, 0.0, 0.187],
+                           [0.0, -1.0, 0.0, -0.05],
+                           [0.0, 0.0, -1.0, 0.1542],
+                           [0.0, 0.0, 0.0, 1.0]])
+        ok3 = rigid(T) and np.allclose(T, T_want, atol=1e-9)
+        field('translation case', 'OK' if ok3 else
+              'FAIL: the offsets must rotate with the flange, not sit on top of p_fk')
+    except NotImplementedError:
+        progress('! artifact_pose_in_base is not filled in yet - nothing to check.')
+        return False
+    print()
+    ok = ok1 and ok2 and ok3
+    progress('All checks OK' if ok else
+             'CHECK FAILED: fix artifact_pose_in_base, then run this check again.')
+    return ok
+
+
 if __name__ == '__main__':
+    import sys
+    if len(sys.argv) > 1 and sys.argv[1] == 'check':
+        sys.exit(0 if self_check() else 1)
     main()
