@@ -49,7 +49,17 @@ def _best_blob(mask):
 
 
 def detect_color_block(frame, color, K, dist_coeffs):
-    """One frame -> detection dict for one colour, or {'mask': ...}."""
+    """
+    One frame -> detection dict for one colour, or {'mask': ...}
+    Function arguments are:
+    frame       : from the camera's live feed
+    color       : one of the two color bands tuned with the sliders
+    K           : Camera matrix obtained from Lab 1's calibration. (Where does the focal length live? and which of the two nominal focal lengths should you consider?)
+    dist_coeffs : Distortion coefficients obtained from Lab 1's calibration.
+
+    The silhouette in pixels (w) is defined below. Where might you get S from?
+    Implement Z as depth_m from Sec. 6.4 in the handout (ensure it is defined in metres) then comment out / delete the raise statement below
+    """
 
     frame_u = cv2.undistort(frame, K, dist_coeffs)
     mask = rgb_color_mask(frame_u, color)
@@ -57,7 +67,7 @@ def detect_color_block(frame, color, K, dist_coeffs):
     if blob is None:
         return {'mask': mask}
     centroid, bbox, area, conf, rect, cnt = blob
-    s_px = 0.5 * (rect[1][0] + rect[1][1])
+    s_px = 0.5 * (rect[1][0] + rect[1][1]) # silhouette in px. (w)
     raise NotImplementedError(
         "Task 3, step 6.5(b): set depth_m from Section 6.4's formula. The "
         "focal length, the block's measured side in metres, and the mean of "

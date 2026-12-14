@@ -56,7 +56,19 @@ def top_face_centre(marker_world, marker_id=TOP_MARKER_ID):
 
 
 def artifact_pose_in_base(q_rad, zeta, T_6_C, T_C_W):
-    """CAPTURE 1 maths: T_0_W = T_0_6 @ T_6_C @ T_C_W (all 4x4, metres)."""
+    """
+    Returns the estimated position of the artifact W in the base frame 0 (ie. T_0_W)
+    Function arguments :
+    q_rad : Robot joint configuration at the time of capture, in radians
+    zeta  : DH parameters, calibrated in Lab 2.
+    T_6_C : Flange -> Camera transform from Lab 2's calibration chain. 
+    T_C_W : Camera -> ArUCo Artifact transform for each (accepted) frame.
+    
+    Hint: You wrote the forward kinematics stub in Lab 1. Where does that function live?
+    
+    *Implement the math and comment out / delete the raise statement below
+    """
+
     raise NotImplementedError(
         "Task 1, step 6.1(c): return the artifact pose in the base frame. "
         "One chain and one line: forward kinematics at the joint readings, "

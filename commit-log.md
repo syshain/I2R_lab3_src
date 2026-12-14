@@ -56,3 +56,7 @@ Working lab 3 code
 # v4.4 - self-checks for the student functions
 ## 11 Dec 2026
 - handeye_gripper, key_control, vision: each student function now has a self-check that runs with no robot
+
+# v4.5 - Docstring hints for stubs
+## 14 Dec 2026
+- All student stubs have hints explaining function roles and arguments. No functional changes.

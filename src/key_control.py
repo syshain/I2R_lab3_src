@@ -35,7 +35,15 @@ def flange_for_tip(p_tip_base, R_flange, tool_d_m):
     return T
 
 def tip_position(T_flange, tool_d_m):
-    """Current cup-tip position in the base frame (m), from the flange pose."""
+    """
+    Current cup-tip position in the base frame (m), from the flange pose.
+    T_flange gives the pose of the flange. 
+    tool_d_m is a scalar representing the distance to the tool from the flange (which axis?)
+    How can the tool pose be inferred from the flange pose and the tool translation?
+    
+    *Implement the math and comment out / delete the raise statement below
+    """
+
     raise NotImplementedError(
         "Task 1: return where the cup tip is in tip_position, given the "
         "flange pose and d. You have just measured d; this is where it is "
