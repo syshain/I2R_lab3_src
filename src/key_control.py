@@ -430,6 +430,10 @@ def self_check():
         # Identity flange: the tip sits d along the flange +z.
         T = np.eye(4)
         p = np.asarray(tip_position(T, d), dtype=float)
+        if p.shape != (3,):
+            progress('! tip_position must return a 3-vector, the tip position '
+                     'in metres; it returned shape %s.' % (p.shape,))
+            return False
         ok1 = p.shape == (3,) and np.allclose(p, [0.0, 0.0, 0.075], atol=1e-12)
         field('identity flange', 'OK' if ok1 else
               'FAIL: want [0, 0, 0.075] (d along the flange +z)')

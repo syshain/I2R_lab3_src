@@ -238,17 +238,20 @@ def self_check():
     dist = np.zeros(5)
     try:
         dets = []
-        for side_px in (100, 50):
+        # 100 px and 50 px squares, then a 100 x 60 px rectangle: a block seen
+        # at an angle is not square, and the formula takes the MEAN of the
+        # two sides of the minimum-area rectangle.
+        for w_px, h_px in ((100, 100), (50, 50), (100, 60)):
             frame = np.zeros((1080, 1920, 3), np.uint8)
-            cv2.rectangle(frame, (460, 490), (460 + side_px, 490 + side_px),
+            cv2.rectangle(frame, (460, 490), (460 + w_px, 490 + h_px),
                           tuple(int(c) for c in colour), -1)
             dets.append(detect_color_block(frame, '2', K, dist))
-        d_far, d_near = dets
+        d_far, d_near, d_oblong = dets
         s_far = 0.5 * (d_far['rect'][1][0] + d_far['rect'][1][1])
         s_near = 0.5 * (d_near['rect'][1][0] + d_near['rect'][1][1])
         depth_want = K[0, 0] * (BLOCK_SIDE_MM / 1000.0) / s_far
         ok_abs = (np.isfinite(d_far['depth_m']) and d_far['depth_m'] > 0.0
-                  and np.isclose(d_far['depth_m'], depth_want, rtol=0.02))
+                  and np.isclose(d_far['depth_m'], depth_want, rtol=1e-6))
         field('depth, 100 px block',
               '%.4f m (want %.4f m from BLOCK_SIDE_MM = %.1f)'
               % (d_far['depth_m'], depth_want, BLOCK_SIDE_MM))
@@ -259,6 +262,12 @@ def self_check():
               'equal (%.3f, %.3f)' % (prod_far, prod_near) if ok_inv else
               'FAIL: %.3f vs %.3f - the formula is inverted or misuses s_px'
               % (prod_far, prod_near))
+        s_obl = 0.5 * (d_oblong['rect'][1][0] + d_oblong['rect'][1][1])
+        depth_obl = K[0, 0] * (BLOCK_SIDE_MM / 1000.0) / s_obl
+        ok_mean = np.isclose(d_oblong['depth_m'], depth_obl, rtol=1e-6)
+        field('100 x 60 px blob', 'OK' if ok_mean else
+              'FAIL: %.4f m, want %.4f m - use the mean of the two sides (s_px)'
+              % (d_oblong['depth_m'], depth_obl))
         ok_centre = np.allclose(d_far['center_px'], [510.0, 540.0], atol=3.0)
         field('block centre', 'OK' if ok_centre else
               'FAIL: want [510, 540] px')
@@ -266,7 +275,7 @@ def self_check():
         progress('! detect_color_block is not filled in yet - nothing to check.')
         return False
     print()
-    ok = ok_abs and ok_inv and ok_centre
+    ok = ok_abs and ok_inv and ok_mean and ok_centre
     progress('All checks OK' if ok else
              'CHECK FAILED: fix the depth line in detect_color_block, '
              'then run this check again.')

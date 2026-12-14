@@ -70,7 +70,7 @@ def artifact_pose_in_base(q_rad, zeta, T_6_C, T_C_W):
     """
 
     raise NotImplementedError(
-        "Task 1, step 6.1(c): return the artifact pose in the base frame. "
+        "Task 1: return the artifact pose in the base frame. "
         "One chain and one line: forward kinematics at the joint readings, "
         "then Laboratory 2's T_6_C, then the detection's T_C_W.")
 

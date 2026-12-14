@@ -60,3 +60,10 @@ Working lab 3 code
 # v4.5 - Docstring hints for stubs
 ## 14 Dec 2026
 - All student stubs have hints explaining function roles and arguments. No functional changes.
+
+# v4.6 - Ferdis patch applied
+## 14 Dec 2026
+- Added adversarial patch to vision.py
+    - Checks against rectangular block to ensure correct silhouette
+- Check tolerance changed
+
